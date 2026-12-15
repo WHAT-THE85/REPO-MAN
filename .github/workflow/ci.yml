@@ -1,0 +1,66 @@
+name: Python and Node.js CI
+
+# When should the workflow run?
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+
+  # PYTHON JOB
+  python-ci:
+    name: Python Lint and Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install ruff pytest
+
+      - name: Lint Python code
+        run: ruff check .
+
+      - name: Run Python tests
+        run: pytest
+
+
+  # NODE.JS JOB
+  node-ci:
+    name: Node.js Lint and Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        if: hashFiles('package.json') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        if: hashFiles('package.json') != ''
+        run: npm ci
+
+      - name: Lint Node.js code
+        if: hashFiles('package.json') != ''
+        run: npm run lint
+
+      - name: Run Node.js tests
+        if: hashFiles('package.json') != ''
+        run: npm test
+
+      - name: Skip Node.js checks if no Node project exists
+        if: hashFiles('package.json') == ''
+        run: echo "No Node.js project found. Skipping."
